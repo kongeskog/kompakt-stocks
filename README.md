@@ -58,3 +58,7 @@ finnhub.key=...
 ```
 
 The optional [Finnhub](https://finnhub.io/) key adds company fundamentals; there is no setting for it yet. **Don't share an APK built that way**: it contains your keys. `gradle assembleRelease -PnoKey` leaves them out even when they are set.
+
+## Licence
+
+[Apache License 2.0](LICENSE). Built with Mudita's [Mindful Design](https://github.com/mudita/MMD) library (Apache-2.0).
