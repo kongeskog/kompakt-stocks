@@ -32,6 +32,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -80,13 +81,13 @@ fun ScrollList(
             Chevron(
                 if (state.canScrollBackward) com.mudita.mmd.R.drawable.chevron_filled_up
                 else com.mudita.mmd.R.drawable.chevron_dotted_up,
-                "Page up", state.canScrollBackward,
+                stringResource(R.string.page_up), state.canScrollBackward,
             ) { page(-1) }
             Track(state, Modifier.weight(1f)) { f -> scope.launch { jump(state, f) } }
             Chevron(
                 if (state.canScrollForward) com.mudita.mmd.R.drawable.chevron_filled_down
                 else com.mudita.mmd.R.drawable.chevron_dotted_down,
-                "Page down", state.canScrollForward,
+                stringResource(R.string.page_down), state.canScrollForward,
             ) { page(1) }
         }
     }

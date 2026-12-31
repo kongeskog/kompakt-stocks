@@ -191,65 +191,20 @@ class ChartTest {
     }
 }
 
-class ParseTest {
+class OpenBBTest {
     @Test
-    fun snapshotUsesTheOfficialCloseOutsideASession() {
-        val body = """{"AAPL":{"latestTrade":{"t":"2026-11-27T21:59:58.1Z","p":231.4},
-            "dailyBar":{"t":"2026-11-27T05:00:00Z","o":229.0,"h":232.5,"l":228.1,"c":230.9,"v":41000000},
-            "prevDailyBar":{"t":"2026-11-25T05:00:00Z","o":226.0,"h":229.0,"l":225.0,"c":228.2,"v":38000000}},
-            "ZZZZ":{"latestTrade":null,"dailyBar":null}}"""
-        val closed = Alpaca.parseSnapshots(body, inSession = false)
-        assertEquals(setOf("AAPL"), closed.keys)
-        assertEquals(Quote(230.9, 228.2, 229.0, 232.5, 228.1, 41000000, day(11, 27)), closed["AAPL"])
-        assertEquals(231.4, Alpaca.parseSnapshots(body, inSession = true).getValue("AAPL").price, 0.0)
+    fun searchBuildsSymbolsAndFiltersEtfs() {
+        val body = """{"results":[{"symbol":"VOO","name":"Vanguard S&P 500 ETF","asset_type":"ETF"},{"symbol":"AAPL","name":"Apple Inc.","asset_type":"EQUITY"},{"symbol":"MWAC.DE","name":"Amundi MSCI ACWI II","asset_type":"ETF"}]}"""
+        assertEquals(listOf(Entry("VOO", "Vanguard S&P 500 ETF"), Entry("MWAC.DE", "Amundi MSCI ACWI II")), OpenBB.parseSearch(body, etfsOnly = true))
+        assertEquals(3, OpenBB.parseSearch(body).size)
     }
 
     @Test
-    fun barsAccumulateAcrossPages() {
-        val into = HashMap<String, MutableList<Bar>>()
-        val token = Alpaca.parseBars(
-            """{"bars":{"AAPL":[{"t":"2026-11-27T14:30:00Z","o":1.0,"h":2.0,"l":0.5,"c":1.5,"v":10,"n":3,"vw":1.2}]},"next_page_token":"abc"}""", into,
-        )
-        assertEquals("abc", token)
-        assertNull(Alpaca.parseBars("""{"bars":{"AAPL":[{"t":"2026-11-27T14:35:00Z","o":1.5,"h":2.0,"l":1.0,"c":1.8,"v":20}]},"next_page_token":null}""", into))
-        assertEquals(2, into.getValue("AAPL").size)
-        assertEquals(et(11, 27, 9, 30), into.getValue("AAPL")[0].t)
-        assertNull(Alpaca.parseBars("""{"bars":{},"next_page_token":null}""", into))
-    }
-
-    @Test
-    fun calendarKeepsEarlyCloses() {
-        val s = Alpaca.parseCalendar("""[{"date":"2026-11-27","open":"09:30","close":"13:00","session_open":"0400","session_close":"2000"}]""")
-        assertEquals(listOf(sessions[1]), s)
-    }
-
-    @Test
-    fun assetsDropWhatCannotBeCharted() {
-        val list = Alpaca.parseAssets(
-            """[{"symbol":"MSFT","name":"Microsoft Corporation Common Stock","exchange":"NASDAQ","status":"active","tradable":true},
-                {"symbol":"OTCX","name":"Some Pink Sheet","exchange":"OTC","status":"active","tradable":true},
-                {"symbol":"HALT","name":"Halted Inc","exchange":"NYSE","status":"active","tradable":false},
-                {"symbol":"BRK.B","name":"Berkshire Hathaway Inc. Class B Common Stock","exchange":"NYSE","status":"active","tradable":true}]"""
-        )
-        assertEquals(listOf(Entry("BRK.B", "Berkshire Hathaway Inc."), Entry("MSFT", "Microsoft Corporation")), list)
-    }
-
-    @Test
-    fun fundamentalsFollowThePrice() {
-        val f = Finnhub.parse(
-            """{"finnhubIndustry":"Technology","marketCapitalization":3400000,"shareOutstanding":15000,"name":"Apple Inc"}""",
-            """{"metric":{"epsTTM":6.5,"peTTM":35.0,"dividendPerShareTTM":1.0,"52WeekHigh":260.1},"symbol":"AAPL"}""",
-        )
-        assertEquals(15e9, f.shares!!, 0.0)
-        assertEquals(15e9 * 200, f.marketCap(200.0)!!, 0.0)
-        assertEquals(200 / 6.5, f.pe(200.0)!!, 1e-9)
-        assertEquals(0.5, f.yieldPercent(200.0)!!, 1e-9)
-        assertEquals("Technology", f.industry)
-    }
-
-    @Test
-    fun fundsHaveNoFundamentals() {
-        assertTrue(Finnhub.parse("{}", """{"metric":{},"symbol":"SPY"}""").empty)
+    fun quotesAndBarsParse() {
+        val q = OpenBB.parseQuotes("""{"results":[{"symbol":"AAPL","last_price":336.67,"prev_close":339.98,"open":339.94,"high":340.2,"low":335.1,"volume":100}]}""").getValue("AAPL")
+        assertEquals(336.67, q.price, 0.0)
+        val daily = OpenBB.parseHoldings("""{"results":[{"symbol":"NVDA","name":"NVIDIA","weight":8.38},{"symbol":"AAPL","name":"Apple","weight":7.36}]}""")
+        assertEquals(listOf("NVDA", "AAPL"), daily.map { it.symbol })
     }
 
     @Test

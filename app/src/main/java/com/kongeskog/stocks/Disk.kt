@@ -21,6 +21,7 @@ object Disk {
     }
 
     val symbols get() = File(root, "symbols.tsv")
+    val etfs get() = File(root, "etfs.tsv")
 
     private fun dir(symbol: String) = File(root, "sym/" + symbol.replace(Regex("[^A-Za-z0-9]"), "_"))
 

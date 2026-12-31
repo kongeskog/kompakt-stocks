@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -26,58 +27,51 @@ import com.mudita.mmd.components.divider.HorizontalDividerMMD
 import com.mudita.mmd.components.text.TextMMD
 import com.mudita.mmd.components.text_field.TextFieldMMD
 
-/** Settings: one row per thing to set up. Only the Alpaca keys so far. */
+/** Settings: choose an ETF to fill the watchlist. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onAlpaca: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onEtfs: () -> Unit, onServer: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        AppBar("Settings", onBack)
+        AppBar(stringResource(R.string.settings), onBack)
         Row(
-            Modifier.fillMaxWidth().height(72.dp).clickable(onClick = onAlpaca).padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth().height(72.dp).clickable(onClick = onServer).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextMMD("Alpaca", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-            // Says only whether there are keys; they are never shown outside their own page.
-            TextMMD(if (Store.hasKeys) "Set" else "Not set", style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+            TextMMD(stringResource(R.string.openbb_server), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+            TextMMD(if (Store.openbbUrl.isBlank()) stringResource(R.string.not_set) else Store.openbbUrl, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+        HorizontalDividerMMD(thickness = 1.dp)
+        Row(
+            Modifier.fillMaxWidth().height(72.dp).clickable(onClick = onEtfs).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextMMD(stringResource(R.string.etfs), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+            TextMMD(stringResource(R.string.etf_choose), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
         }
         HorizontalDividerMMD(thickness = 1.dp)
     }
 }
 
-/**
- * Where the Alpaca key and secret are typed or pasted. It shows only what was entered here, never keys the
- * build came with. Saving empty fields goes back to the built-in keys, if there are any.
- */
+/** Editable base URL of the OpenBB Platform API. */
 @Composable
-fun KeysScreen(onBack: () -> Unit) {
-    var key by remember { mutableStateOf(Store.alpacaKey) }
-    var secret by remember { mutableStateOf(Store.alpacaSecret) }
+fun ServerScreen(onBack: () -> Unit) {
+    var url by remember { mutableStateOf(Store.openbbUrl) }
     val plain = KeyboardOptions(
-        capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Password,
+        capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Uri,
     )
     Column(Modifier.fillMaxSize()) {
-        AppBar("Alpaca", onBack)
+        AppBar(stringResource(R.string.openbb_server), onBack)
         Column(Modifier.padding(16.dp)) {
-            TextMMD("Key", style = MaterialTheme.typography.bodyLarge)
+            TextMMD(stringResource(R.string.openbb_server_url), style = MaterialTheme.typography.bodyLarge)
             TextFieldMMD(
-                value = key, onValueChange = { key = it }, modifier = Modifier.fillMaxWidth(),
-                textStyle = MaterialTheme.typography.bodyLarge, singleLine = true,
-                keyboardOptions = plain.copy(imeAction = ImeAction.Next),
-            )
-            Spacer(Modifier.height(24.dp))
-            TextMMD("Secret", style = MaterialTheme.typography.bodyLarge)
-            TextFieldMMD(
-                value = secret, onValueChange = { secret = it }, modifier = Modifier.fillMaxWidth(),
+                value = url, onValueChange = { url = it }, modifier = Modifier.fillMaxWidth(),
                 textStyle = MaterialTheme.typography.bodyLarge, singleLine = true,
                 keyboardOptions = plain.copy(imeAction = ImeAction.Done),
             )
             Spacer(Modifier.height(24.dp))
             OutlinedButtonMMD(
-                onClick = {
-                    Store.saveKeys(key, secret)
-                    onBack()
-                },
+                onClick = { Store.saveOpenbbUrl(url); onBack() },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
-            ) { TextMMD("Save", style = MaterialTheme.typography.bodyLarge) }
+            ) { TextMMD(stringResource(R.string.save), style = MaterialTheme.typography.bodyLarge) }
         }
     }
 }

@@ -6,7 +6,8 @@
         android:label="Stocks"
         android:icon="@drawable/ic_stocks"
         android:theme="@style/EinkTheme"
-        android:allowBackup="false">
+        android:allowBackup="false"
+        android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"

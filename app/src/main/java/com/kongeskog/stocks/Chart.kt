@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -58,7 +59,7 @@ private fun fill(color: Int) = Paint().apply {
 fun Chart(model: ChartModel?, cursor: Int?, onCursor: (Int?) -> Unit, modifier: Modifier = Modifier) {
     if (model == null) {
         Box(modifier, contentAlignment = Alignment.Center) {
-            TextMMD("No chart data", style = MaterialTheme.typography.bodyMedium)
+            TextMMD(stringResource(R.string.no_chart_data), style = MaterialTheme.typography.bodyMedium)
         }
         return
     }

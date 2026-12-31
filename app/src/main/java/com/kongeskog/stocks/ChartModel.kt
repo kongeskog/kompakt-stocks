@@ -51,12 +51,12 @@ class ChartModel(
     }
 }
 
-private val weekday = DateTimeFormatter.ofPattern("EEE", Locale.US)
-private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.US)
-private val dayMonthYear = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US)
-private val month = DateTimeFormatter.ofPattern("MMM", Locale.US)
-private val hour24 = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
-private val hour12 = DateTimeFormatter.ofPattern("h:mm", Locale.US)
+private val weekday = DateTimeFormatter.ofPattern("EEE", Locale.getDefault())
+private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+private val dayMonthYear = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
+private val month = DateTimeFormatter.ofPattern("MMM", Locale.getDefault())
+private val hour24 = DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
+private val hour12 = DateTimeFormatter.ofPattern("h:mm", Locale.getDefault())
 
 fun clock(epochSeconds: Long, zone: ZoneId, h24: Boolean): String =
     Instant.ofEpochSecond(epochSeconds).atZone(zone).format(if (h24) hour24 else hour12)

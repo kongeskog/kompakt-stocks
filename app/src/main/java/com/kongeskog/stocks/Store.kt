@@ -13,27 +13,34 @@ object Store {
     const val MAX = 50
     private lateinit var prefs: SharedPreferences
 
+    const val DEFAULT_OPENBB = ""
+
     var watchlist by mutableStateOf(listOf<Entry>())
         private set
+
+    /** Base URL of the OpenBB Platform API, editable in Settings. */
+    var openbbUrl by mutableStateOf(DEFAULT_OPENBB)
+        private set
+
+    fun saveOpenbbUrl(value: String) {
+        openbbUrl = value.trim().trimEnd('/').ifEmpty { DEFAULT_OPENBB }
+        prefs.edit().putString("openbb_url", openbbUrl).apply()
+    }
 
     /** The chart range last chosen, kept across stocks and launches. */
     var range by mutableStateOf(Range.DAY)
         private set
 
-    /** Alpaca keys typed into settings; empty if none were. */
-    var alpacaKey by mutableStateOf("")
+    /** EODHD API key typed into settings; empty if none was. */
+    var eodhdToken by mutableStateOf("")
         private set
-    var alpacaSecret by mutableStateOf("")
-        private set
-    /** What requests are sent with: the keys from settings, or failing that the ones the build came with. */
-    val keyId get() = alpacaKey.ifBlank { BuildConfig.ALPACA_KEY }
-    val secret get() = alpacaSecret.ifBlank { BuildConfig.ALPACA_SECRET }
-    val hasKeys get() = keyId.isNotBlank() && secret.isNotBlank()
+    /** What requests are sent with: the key from settings, or failing that the one the build came with. */
+    val token get() = eodhdToken.ifBlank { BuildConfig.EODHD_TOKEN }
+    val hasKeys get() = token.isNotBlank()
 
-    fun saveKeys(key: String, secret: String) {
-        alpacaKey = key.trim()
-        alpacaSecret = secret.trim()
-        prefs.edit().putString("alpaca_key", alpacaKey).putString("alpaca_secret", alpacaSecret).apply()
+    fun saveToken(value: String) {
+        eodhdToken = value.trim()
+        prefs.edit().putString("eodhd_token", eodhdToken).apply()
     }
 
     fun choose(r: Range) {
@@ -43,12 +50,16 @@ object Store {
 
     fun init(c: Context) {
         prefs = c.getSharedPreferences("stocks", Context.MODE_PRIVATE)
-        alpacaKey = prefs.getString("alpaca_key", "").orEmpty()
-        alpacaSecret = prefs.getString("alpaca_secret", "").orEmpty()
+        eodhdToken = prefs.getString("eodhd_token", "").orEmpty()
+        openbbUrl = prefs.getString("openbb_url", DEFAULT_OPENBB)?.trim()?.trimEnd('/')?.ifEmpty { DEFAULT_OPENBB } ?: DEFAULT_OPENBB
         range = Range.entries.firstOrNull { it.name == prefs.getString("range", null) } ?: Range.DAY
         watchlist = try {
             val a = JSONArray(prefs.getString("watchlist", "[]"))
-            List(a.length()) { a.getJSONObject(it).let { o -> Entry(o.getString("s"), o.getString("n")) } }
+            List(a.length()) { a.getJSONObject(it).let { o ->
+                val s = o.getString("s")
+                // Old EODHD symbols carried a .US suffix; OpenBB/Yahoo use plain US tickers.
+                Entry(if (s.endsWith(".US")) s.dropLast(3) else s, o.getString("n"))
+            } }
         } catch (e: Exception) {
             emptyList()
         }
@@ -69,6 +80,9 @@ object Store {
     }
 
     fun remove(symbol: String) = save(watchlist.filter { it.symbol != symbol })
+
+    /** Replaces the watchlist with the holdings chosen from an ETF. */
+    fun replaceWith(list: List<Entry>) = save(list.take(MAX))
 
     fun move(symbol: String, by: Int) {
         val i = watchlist.indexOfFirst { it.symbol == symbol }

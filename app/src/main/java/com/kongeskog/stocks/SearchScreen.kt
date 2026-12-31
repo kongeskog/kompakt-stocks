@@ -28,8 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -38,9 +38,7 @@ import com.mudita.mmd.components.divider.HorizontalDividerMMD
 import com.mudita.mmd.components.search_bar.SearchBarDefaultsMMD
 import com.mudita.mmd.components.search_bar.SearchBarMMD
 import com.mudita.mmd.components.text.TextMMD
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 /** Holds the query and results, so they survive opening a result and coming back. */
 class SearchState {
@@ -53,24 +51,24 @@ class SearchState {
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(state: SearchState, onBack: () -> Unit, onOpen: (Entry) -> Unit) {
-    val context = LocalContext.current
     val focus = LocalFocusManager.current
     val requester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         if (state.query.isEmpty()) requester.requestFocus()
-        Symbols.refreshIfOld(context)
     }
-    // Filter once typing pauses, so the list redraws per word rather than per letter.
+    // Query EODHD once typing pauses, so the list redraws per word rather than per letter.
     LaunchedEffect(state.query) {
         if (state.query.isBlank()) {
             state.results = emptyList()
             state.searched = false
             return@LaunchedEffect
         }
-        delay(250)
-        val all = Symbols.all(context)
-        val found = withContext(Dispatchers.Default) { Symbols.search(all, state.query) }
-        // New results start at the top; coming back from a stock keeps the place.
+        delay(350)
+        val found = try {
+            OpenBB.search(state.query)
+        } catch (e: Exception) {
+            emptyList()
+        }
         if (found != state.results) {
             state.results = found
             state.list.scrollToItem(0)
@@ -80,7 +78,7 @@ fun SearchScreen(state: SearchState, onBack: () -> Unit, onOpen: (Entry) -> Unit
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) }
             SearchBarMMD(
                 inputField = {
                     SearchBarDefaultsMMD.InputField(
@@ -90,10 +88,10 @@ fun SearchScreen(state: SearchState, onBack: () -> Unit, onOpen: (Entry) -> Unit
                         expanded = false,
                         onExpandedChange = {},
                         modifier = Modifier.focusRequester(requester),
-                        placeholder = { TextMMD("Symbol or company", style = MaterialTheme.typography.bodyMedium) },
+                        placeholder = { TextMMD(stringResource(R.string.symbol_placeholder), style = MaterialTheme.typography.bodyMedium) },
                         leadingIcon = { Icon(Icons.Outlined.Search, null) },
                         trailingIcon = if (state.query.isEmpty()) null else {
-                            { IconButton(onClick = { state.query = "" }) { Icon(Icons.Outlined.Clear, "Clear") } }
+                            { IconButton(onClick = { state.query = "" }) { Icon(Icons.Outlined.Clear, stringResource(R.string.clear)) } }
                         },
                     )
                 },
@@ -105,7 +103,7 @@ fun SearchScreen(state: SearchState, onBack: () -> Unit, onOpen: (Entry) -> Unit
         }
         HorizontalDividerMMD(thickness = 1.dp)
         if (state.searched && state.results.isEmpty()) {
-            Note("No matches")
+            Note(stringResource(R.string.no_matches))
         } else {
             ScrollList(Modifier.weight(1f), state.list) {
                 items(state.results, key = { it.symbol }) { e ->
@@ -121,9 +119,9 @@ fun SearchScreen(state: SearchState, onBack: () -> Unit, onOpen: (Entry) -> Unit
                             TextMMD(e.name, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (Store.has(e.symbol)) {
-                            IconButton(onClick = { Store.remove(e.symbol) }) { Icon(Icons.Outlined.Check, "Remove from list") }
+                            IconButton(onClick = { Store.remove(e.symbol) }) { Icon(Icons.Outlined.Check, stringResource(R.string.remove_from_list)) }
                         } else if (!Store.full) {
-                            IconButton(onClick = { Store.add(e) }) { Icon(Icons.Outlined.Add, "Add to list") }
+                            IconButton(onClick = { Store.add(e) }) { Icon(Icons.Outlined.Add, stringResource(R.string.add_to_list)) }
                         }
                     }
                     HorizontalDividerMMD(thickness = 1.dp)

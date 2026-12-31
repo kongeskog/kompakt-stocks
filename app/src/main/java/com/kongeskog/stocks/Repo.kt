@@ -7,7 +7,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -75,7 +74,7 @@ object Repo {
         problem = e.message
         null
     } catch (e: Exception) {
-        problem = "The data couldn't be read"
+        problem = ui(R.string.error_unreadable)
         null
     }
 
@@ -116,7 +115,6 @@ object Repo {
                         fetchStale(symbols, Series.DAILY, now)
                         fetchStale(symbols, Series.INTRADAY, now)
                         fetchStale(symbols, Series.WEEKLY, now)
-                        fundamentals(symbols, now)
                         Disk.keepOnly(symbols)
                     }
                 }
@@ -140,8 +138,7 @@ object Repo {
             val saved = Disk.load(symbol)
             val quote = manual || Fresh.intradayStale(saved.quote?.fetchedAt, now, sessions)
             val series = Series.entries.filter { manual || Fresh.stale(it, saved.bars(it)?.fetchedAt, now, sessions) }
-            val fund = Finnhub.enabled && (saved.fundamentals?.fetchedAt ?: 0) < now - Fresh.FUNDAMENTALS_AGE
-            if (!quote && series.isEmpty() && !fund) return@withContext null
+            if (!quote && series.isEmpty()) return@withContext null
             withContext(Dispatchers.Main) { onFetch() }
             var q: Quote? = null
             if (quote) {
@@ -149,7 +146,6 @@ object Repo {
                 q?.let { Disk.writeQuote(symbol, it, now) }
             }
             series.forEach { fetch(listOf(symbol), it, now) }
-            if (fund) fundamentals(listOf(symbol), now)
             Disk.load(symbol) to q
         } ?: return@attempt null
         // Keep the watchlist row in step with what the detail screen now shows.
@@ -214,19 +210,6 @@ object Repo {
     private fun regular(bars: List<Bar>, series: Series): List<Bar> =
         if (series != Series.INTRADAY || sessions.isEmpty()) bars
         else bars.filter { b -> sessions.any { b.t >= it.open && b.t < it.close } }
-
-    private suspend fun fundamentals(symbols: List<String>, now: Long) {
-        if (!Finnhub.enabled) return
-        val due = symbols.filter { (Disk.readFundamentals(it)?.fetchedAt ?: 0) < now - Fresh.FUNDAMENTALS_AGE }
-        for ((i, symbol) in due.withIndex()) {
-            if (i > 0) delay(1100) // two calls each, and the free plan allows 60 a minute
-            try {
-                api.fundamentals(symbol)?.let { Disk.writeFundamentals(symbol, it, now) }
-            } catch (e: ApiError) {
-                if (e.code == 429) return
-            }
-        }
-    }
 
     private fun spark(symbol: String): FloatArray? {
         val closes = Disk.readBars(symbol, Series.DAILY)?.value?.takeLast(SPARK_POINTS) ?: return null

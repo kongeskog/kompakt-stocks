@@ -17,14 +17,14 @@ enum class Series(val timeframe: String, val file: String) {
     WEEKLY("1Week", "weekly"),
 }
 
-enum class Range(val label: String, val series: Series, val live: String) {
-    DAY("1D", Series.INTRADAY, "Today"),
-    WEEK("1W", Series.INTRADAY, "Past week"),
-    MONTH("1M", Series.DAILY, "Past month"),
-    QUARTER("3M", Series.DAILY, "Past 3 months"),
-    YTD("YTD", Series.DAILY, "Year to date"),
-    YEAR("1Y", Series.DAILY, "Past year"),
-    FIVE_YEARS("5Y", Series.WEEKLY, "Past 5 years"),
+enum class Range(val label: String, val series: Series, val live: Int) {
+    DAY("1D", Series.INTRADAY, R.string.range_today),
+    WEEK("1W", Series.INTRADAY, R.string.range_past_week),
+    MONTH("1M", Series.DAILY, R.string.range_past_month),
+    QUARTER("3M", Series.DAILY, R.string.range_past_3_months),
+    YTD("YTD", Series.DAILY, R.string.range_ytd),
+    YEAR("1Y", Series.DAILY, R.string.range_past_year),
+    FIVE_YEARS("5Y", Series.WEEKLY, R.string.range_past_5_years),
 }
 
 /** [t] is the bar's start in epoch seconds. */

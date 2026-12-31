@@ -34,6 +34,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,17 +64,17 @@ fun WatchlistScreen(scope: CoroutineScope, state: LazyListState, onOpen: (Entry)
     }
 
     Column(Modifier.fillMaxSize()) {
-        AppBar(if (editing) "Edit" else "Stocks") {
+        AppBar(if (editing) stringResource(R.string.edit) else "Stocks") {
             if (editing) {
-                IconButton(onClick = { editing = false }) { Icon(Icons.Outlined.Check, "Done") }
+                IconButton(onClick = { editing = false }) { Icon(Icons.Outlined.Check, stringResource(R.string.done)) }
             } else {
-                IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, "Search") }
-                if (list.isNotEmpty()) IconButton(onClick = { editing = true }) { Icon(Icons.Outlined.Edit, "Edit list") }
-                IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, "Settings") }
+                IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, stringResource(R.string.search)) }
+                if (list.isNotEmpty()) IconButton(onClick = { editing = true }) { Icon(Icons.Outlined.Edit, stringResource(R.string.edit_list)) }
+                IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, stringResource(R.string.settings)) }
             }
         }
         if (list.isEmpty()) {
-            Note("No stocks yet", action = "Add stock", onAction = onSearch)
+            Note(stringResource(R.string.no_stocks), action = stringResource(R.string.add_stock), onAction = onSearch)
             return@Column
         }
         // The same line in both modes, so the rows don't shift when editing starts.
@@ -130,10 +131,10 @@ private fun EditRow(e: Entry, canUp: Boolean, canDown: Boolean) {
     ) {
         Names(e, Modifier.weight(1f))
         // A move that can't happen leaves a gap rather than a greyed-out button, so the columns still line up.
-        if (canUp) IconButton(onClick = { Store.move(e.symbol, -1) }) { Icon(Icons.Outlined.KeyboardArrowUp, "Move up") }
+        if (canUp) IconButton(onClick = { Store.move(e.symbol, -1) }) { Icon(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.move_up)) }
         else Spacer(Modifier.size(48.dp))
-        if (canDown) IconButton(onClick = { Store.move(e.symbol, 1) }) { Icon(Icons.Outlined.KeyboardArrowDown, "Move down") }
+        if (canDown) IconButton(onClick = { Store.move(e.symbol, 1) }) { Icon(Icons.Outlined.KeyboardArrowDown, stringResource(R.string.move_down)) }
         else Spacer(Modifier.size(48.dp))
-        IconButton(onClick = { Store.remove(e.symbol) }) { Icon(Icons.Outlined.Close, "Remove") }
+        IconButton(onClick = { Store.remove(e.symbol) }) { Icon(Icons.Outlined.Close, stringResource(R.string.remove)) }
     }
 }

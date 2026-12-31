@@ -25,6 +25,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -81,17 +82,17 @@ fun DetailScreen(entry: Entry, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         AppBar(symbol, onBack) {
             if (Store.has(symbol)) {
-                IconButton(onClick = { Store.remove(symbol) }) { Icon(Icons.Outlined.Check, "Remove from list") }
+                IconButton(onClick = { Store.remove(symbol) }) { Icon(Icons.Outlined.Check, stringResource(R.string.remove_from_list)) }
             } else if (!Store.full) {
-                IconButton(onClick = { Store.add(entry) }) { Icon(Icons.Outlined.Add, "Add to list") }
+                IconButton(onClick = { Store.add(entry) }) { Icon(Icons.Outlined.Add, stringResource(R.string.add_to_list)) }
             }
         }
         if (d == null) return@Column
         if (d.empty) {
             when {
-                busy -> Note("Loading ${entry.symbol}")
-                Repo.offline -> Note("Not saved for offline", action = "Try again") { manual++ }
-                else -> Note(Repo.problem ?: "No data for ${entry.symbol}", action = "Try again") { manual++ }
+                busy -> Note(stringResource(R.string.loading_symbol, entry.symbol))
+                Repo.offline -> Note(stringResource(R.string.not_saved_offline), action = stringResource(R.string.try_again)) { manual++ }
+                else -> Note(Repo.problem ?: stringResource(R.string.no_data_symbol, entry.symbol), action = stringResource(R.string.try_again)) { manual++ }
             }
             return@Column
         }
@@ -116,11 +117,11 @@ fun DetailScreen(entry: Entry, onBack: () -> Unit) {
                 model != null && shown != null -> model.change(shown)
                 else -> null
             }
-            val today = if (quote != null && quote.day != marketDay(nowSeconds())) sessionLabel(quote.day) else Range.DAY.live
+            val today = if (quote != null && quote.day != marketDay(nowSeconds())) sessionLabel(quote.day) else stringResource(Range.DAY.live)
             val label = when {
                 day || (range == Range.DAY && at == null) -> today
                 at != null -> model?.label(at)
-                else -> range.live
+                else -> stringResource(range.live)
             }
             TextMMD(
                 if (change == null || shown == null) NONE
@@ -130,7 +131,7 @@ fun DetailScreen(entry: Entry, onBack: () -> Unit) {
         }
 
         PrimaryTabRowMMD(selectedTabIndex = tab) {
-            listOf("Chart", "Stats").forEachIndexed { i, title ->
+            listOf(stringResource(R.string.tab_chart), stringResource(R.string.tab_stats)).forEachIndexed { i, title ->
                 TabMMD(selected = tab == i, onClick = { tab = i; cursor = null }, text = { TextMMD(title, maxLines = 1) })
             }
         }
@@ -162,14 +163,14 @@ private fun Stats(d: SymbolData) {
     val f = d.fundamentals?.value?.takeIf { !it.empty }
     fun money(v: Double?) = v?.let(::price) ?: NONE
     val rows = buildList {
-        add(listOf("Open" to money(q?.open), "Prev close" to money(q?.prevClose)))
-        add(listOf("High" to money(q?.high), "Low" to money(q?.low)))
-        add(listOf("52W high" to money(derived.high52), "52W low" to money(derived.low52)))
-        add(listOf("Volume" to (q?.volume?.let { compact(it.toDouble()) } ?: NONE), "Avg volume" to (derived.averageVolume?.let(::compact) ?: NONE)))
+        add(listOf(stringResource(R.string.stat_open) to money(q?.open), stringResource(R.string.stat_prev_close) to money(q?.prevClose)))
+        add(listOf(stringResource(R.string.stat_high) to money(q?.high), stringResource(R.string.stat_low) to money(q?.low)))
+        add(listOf(stringResource(R.string.stat_52w_high) to money(derived.high52), stringResource(R.string.stat_52w_low) to money(derived.low52)))
+        add(listOf(stringResource(R.string.stat_volume) to (q?.volume?.let { compact(it.toDouble()) } ?: NONE), stringResource(R.string.stat_avg_volume) to (derived.averageVolume?.let(::compact) ?: NONE)))
         if (f != null) {
-            add(listOf("Market cap" to (f.marketCap(q?.price)?.let(::compact) ?: NONE), "P/E" to (f.pe(q?.price)?.let(::ratio) ?: NONE)))
-            add(listOf("EPS" to (f.eps?.let(::ratio) ?: NONE), "Div yield" to (f.yieldPercent(q?.price)?.takeIf { it > 0 }?.let(::percent) ?: NONE)))
-            add(listOf("Industry" to (f.industry ?: NONE)))
+            add(listOf(stringResource(R.string.stat_market_cap) to (f.marketCap(q?.price)?.let(::compact) ?: NONE), stringResource(R.string.stat_pe) to (f.pe(q?.price)?.let(::ratio) ?: NONE)))
+            add(listOf(stringResource(R.string.stat_eps) to (f.eps?.let(::ratio) ?: NONE), stringResource(R.string.stat_div_yield) to (f.yieldPercent(q?.price)?.takeIf { it > 0 }?.let(::percent) ?: NONE)))
+            add(listOf(stringResource(R.string.stat_industry) to (f.industry ?: NONE)))
         }
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {

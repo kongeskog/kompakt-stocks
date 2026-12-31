@@ -1,39 +1,7 @@
 package com.kongeskog.stocks
 
-import android.content.Context
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.IOException
-
-/** Every listed symbol, searched on the phone. A copy ships in the app so search works offline at once. */
+/** Helpers for symbol lists kept on disk and names shown on the narrow screen. */
 object Symbols {
-    @Volatile
-    private var list: List<Entry>? = null
-
-    suspend fun all(c: Context): List<Entry> = list ?: withContext(Dispatchers.IO) {
-        val text = try {
-            if (Disk.symbols.exists()) Disk.symbols.readText() else c.assets.open("symbols.tsv").bufferedReader().use { it.readText() }
-        } catch (e: IOException) {
-            ""
-        }
-        parse(text).also { list = it }
-    }
-
-    /** Fetches the list again when the copy in use (saved, or the one shipped with the app) is a month old. */
-    suspend fun refreshIfOld(c: Context) {
-        val since = if (Disk.symbols.exists()) Disk.symbols.lastModified()
-        else c.packageManager.getPackageInfo(c.packageName, 0).lastUpdateTime
-        if (all(c).isNotEmpty() && nowSeconds() - since / 1000 < Fresh.SYMBOLS_AGE) return
-        try {
-            val fresh = Providers.assets()
-            if (fresh.size < 1000) return // a truncated reply must not replace a good list
-            withContext(Dispatchers.IO) { Disk.write(Disk.symbols, format(fresh)) }
-            list = fresh
-        } catch (e: IOException) {
-        } catch (e: ApiError) {
-        }
-    }
-
     fun format(entries: List<Entry>) = entries.joinToString("\n") { "${it.symbol}\t${it.name}" }
 
     fun parse(text: String): List<Entry> = text.lineSequence().mapNotNull { line ->

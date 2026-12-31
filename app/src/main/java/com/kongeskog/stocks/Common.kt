@@ -1,5 +1,7 @@
 package com.kongeskog.stocks
 
+import android.content.Context
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
@@ -33,14 +36,20 @@ import com.mudita.mmd.components.top_app_bar.TopAppBarMMD
 /** False while the app is in the background, so nothing fetches or redraws off-screen. */
 val LocalResumed = compositionLocalOf { true }
 
+lateinit var appContext: Context
+
+/** Resource lookup for strings built outside composition. */
+fun ui(id: Int, vararg args: Any): String = appContext.getString(id, *args)
+
 /** Compact age such as "3h". Computed when a screen draws; it never ticks. */
+@Composable
 fun ago(epochSeconds: Long): String {
     val m = ((nowSeconds() - epochSeconds) / 60).coerceAtLeast(0)
     return when {
-        m < 1 -> "now"
-        m < 60 -> "${m}m"
-        m < 1440 -> "${m / 60}h"
-        else -> "${m / 1440}d"
+        m < 1 -> stringResource(R.string.ago_now)
+        m < 60 -> stringResource(R.string.ago_minutes, m)
+        m < 1440 -> stringResource(R.string.ago_hours, m / 60)
+        else -> stringResource(R.string.ago_days, m / 1440)
     }
 }
 
@@ -69,7 +78,7 @@ fun AppBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable () 
         title = { TextMMD(title, style = MaterialTheme.typography.titleLarge, maxLines = 1) },
         navigationIcon = {
             if (onBack != null) IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back))
             }
         },
         actions = { actions() },
@@ -117,15 +126,16 @@ fun Note(text: String, modifier: Modifier = Modifier, action: String? = null, on
  * One quiet line that says how current the screen is. [fetchedAt] is when its prices were fetched;
  * [busy] is this screen's own fetch in progress.
  */
+@Composable
 fun status(fetchedAt: Long?, busy: Boolean, h24: Boolean): String {
     val now = nowSeconds()
     val sessions = Repo.sessions
     return when {
-        busy -> "Updating"
-        fetchedAt == null -> if (Repo.offline) "Offline" else Repo.problem.orEmpty()
-        Repo.offline -> "Offline · saved ${ago(fetchedAt)} ago"
-        Repo.problem != null -> "Saved ${ago(fetchedAt)} ago"
-        Fresh.open(now, sessions) != null -> "Open · ${clock(fetchedAt, java.time.ZoneId.systemDefault(), h24)}"
-        else -> Fresh.lastClose(now + Fresh.DELAY, sessions)?.let { "Closed · ${sessionLabel(marketDay(it))}" } ?: "Closed"
+        busy -> stringResource(R.string.status_updating)
+        fetchedAt == null -> if (Repo.offline) stringResource(R.string.status_offline) else Repo.problem.orEmpty()
+        Repo.offline -> stringResource(R.string.status_offline_saved, ago(fetchedAt))
+        Repo.problem != null -> stringResource(R.string.status_saved, ago(fetchedAt))
+        Fresh.open(now, sessions) != null -> stringResource(R.string.status_open, clock(fetchedAt, java.time.ZoneId.systemDefault(), h24))
+        else -> Fresh.lastClose(now + Fresh.DELAY, sessions)?.let { stringResource(R.string.status_closed_at, sessionLabel(marketDay(it))) } ?: stringResource(R.string.status_closed)
     }
 }

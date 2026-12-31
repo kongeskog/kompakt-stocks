@@ -26,10 +26,10 @@ object Http {
     }
 
     private fun messageFor(code: Int) = when (code) {
-        401, 403 -> "The data provider rejected the API key"
-        429 -> "Too many requests. Wait a moment."
-        in 500..599 -> "The data provider is unavailable right now"
-        else -> "The data provider refused the request ($code)"
+        401, 403 -> ui(R.string.error_api_key)
+        429 -> ui(R.string.error_rate_limit)
+        in 500..599 -> ui(R.string.error_unavailable)
+        else -> ui(R.string.error_refused, code)
     }
 }
 
